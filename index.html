@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f28c28">
+    <meta name="description" content="Track daily milk production for your cows, even when you are offline.">
+    <title>Milk Tracker</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div class="brand-mark" aria-hidden="true">🐄</div>
+        <div>
+          <p class="eyebrow">Farm ya Boss</p>
+          <h1>Milk Tracker</h1>
+          <p class="subtitle">Kigali · Amata y'inka zawe, buri munsi</p>
+        </div>
+        <button id="installButton" class="install-button" type="button" hidden>Install app</button>
+      </header>
+
+      <div class="connection-bar">
+        <span id="connectionDot" class="connection-dot" aria-hidden="true"></span>
+        <span id="connectionStatus" role="status">Ready to track</span>
+      </div>
+
+      <section class="summary-grid" aria-label="Milk production summary">
+        <article class="summary-card week-card">
+          <div class="summary-icon" aria-hidden="true">📈</div>
+          <p class="summary-label">This week <span id="weekRange"></span></p>
+          <p class="summary-value" id="weekTotal">0.0 <span>L</span></p>
+        </article>
+        <article class="summary-card today-card">
+          <div class="summary-icon" aria-hidden="true">🥛</div>
+          <p class="summary-label">Today</p>
+          <p class="summary-value" id="totalToday">0.0 <span>L</span></p>
+        </article>
+      </section>
+
+      <section class="panel entry-panel" aria-labelledby="entryTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">New entry</p>
+            <h2 id="entryTitle">Add milk</h2>
+          </div>
+          <span class="heading-icon" aria-hidden="true">＋</span>
+        </div>
+        <form id="milkForm">
+          <div class="form-grid">
+            <label>
+              <span>Inka name <span class="label-hint">/ Cow</span></span>
+              <select id="cow" name="cow">
+                <option>Inka 1</option>
+                <option>Inka 2</option>
+                <option>Inka 3</option>
+                <option>Inka 4</option>
+                <option>Inka 5</option>
+              </select>
+            </label>
+            <label>
+              <span>Amata <span class="label-hint">/ Litres</span></span>
+              <div class="input-with-unit">
+                <input id="litres" name="litres" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="e.g. 8.5" required>
+                <span aria-hidden="true">L</span>
+              </div>
+            </label>
+            <label class="time-field">
+              <span>Time</span>
+              <select id="time" name="time">
+                <option>Morning - Gitondo</option>
+                <option>Evening - Nimugoroba</option>
+              </select>
+            </label>
+          </div>
+          <button class="primary-button" type="submit"><span aria-hidden="true">＋</span> Add milk</button>
+          <p id="formMessage" class="form-message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="panel records-panel" aria-labelledby="recordsTitle">
+        <div class="section-heading records-heading">
+          <div>
+            <p class="eyebrow">Production log</p>
+            <h2 id="recordsTitle">Today’s milk</h2>
+          </div>
+          <span id="entryCount" class="entry-count">0 entries</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Inka</th><th scope="col">Litres</th><th scope="col">Time</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody id="list"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <span>Saved on this device</span>
+        <span class="footer-divider" aria-hidden="true">·</span>
+        <span>Works offline</span>
+      </footer>
+      <p id="appMessage" class="visually-hidden" role="status" aria-live="polite"></p>
+    </main>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
