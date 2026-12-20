@@ -1,12 +1,13 @@
 "use strict";
 
-const CACHE_NAME = "milk-tracker-v2";
+const CACHE_NAME = "milk-tracker-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
+  "./icon.png",
   "./icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
