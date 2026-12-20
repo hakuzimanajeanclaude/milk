@@ -7,6 +7,8 @@ const formMessage = document.getElementById("formMessage");
 const appMessage = document.getElementById("appMessage");
 const list = document.getElementById("list");
 const installButton = document.getElementById("installButton");
+const recordFilter = document.getElementById("recordFilter");
+const downloadButton = document.getElementById("downloadButton");
 let installPrompt = null;
 let data = loadEntries();
 
@@ -89,12 +91,28 @@ function formatShortDate(date) {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
 }
 
+function getFilteredEntries() {
+  const todayKey = localDateKey(new Date());
+  const weekStart = startOfWeek(new Date());
+  const nextWeekStart = new Date(weekStart);
+  nextWeekStart.setDate(nextWeekStart.getDate() + 7);
+
+  if (recordFilter.value === "week") {
+    return data.filter((entry) => {
+      const date = dateFromEntry(entry);
+      return date && date >= weekStart && date < nextWeekStart;
+    });
+  }
+  if (recordFilter.value === "all") return data.slice();
+  return data.filter((entry) => entry.day === todayKey);
+}
+
 function render() {
   const todayKey = localDateKey(new Date());
   const weekStart = startOfWeek(new Date());
   const nextWeekStart = new Date(weekStart);
   nextWeekStart.setDate(nextWeekStart.getDate() + 7);
-  const todaysEntries = data.filter((entry) => entry.day === todayKey);
+  const filteredEntries = getFilteredEntries();
   const weeklyTotal = data.reduce((sum, entry) => {
     const entryDate = dateFromEntry(entry);
     return entryDate && entryDate >= weekStart && entryDate < nextWeekStart ?
@@ -102,26 +120,30 @@ function render() {
   }, 0);
 
   document.getElementById("totalToday").innerHTML =
-    `${todaysEntries.reduce((sum, entry) => sum + Number(entry.litres), 0).toFixed(1)} <span>L</span>`;
+    `${data.filter((entry) => entry.day === todayKey).reduce((sum, entry) => sum + Number(entry.litres), 0).toFixed(1)} <span>L</span>`;
   document.getElementById("weekTotal").innerHTML = `${weeklyTotal.toFixed(1)} <span>L</span>`;
   document.getElementById("weekRange").textContent =
     `${formatShortDate(weekStart)} – ${formatShortDate(new Date(nextWeekStart.getTime() - 86400000))}`;
   document.getElementById("entryCount").textContent =
-    `${todaysEntries.length} ${todaysEntries.length === 1 ? "entry" : "entries"}`;
+    `${filteredEntries.length} ${filteredEntries.length === 1 ? "entry" : "entries"}`;
+  document.getElementById("recordsTitle").textContent =
+    recordFilter.value === "today" ? "Today’s milk" :
+    recordFilter.value === "week" ? "This week’s milk" : "All milk records";
+  downloadButton.disabled = filteredEntries.length === 0;
 
   list.replaceChildren();
-  if (todaysEntries.length === 0) {
+  if (filteredEntries.length === 0) {
     const row = document.createElement("tr");
     row.className = "empty-row";
     const cell = document.createElement("td");
     cell.colSpan = 4;
-    cell.textContent = "Nta mata uyu munsi · No milk recorded today";
+    cell.textContent = "Nta mata muri iki gihe · No milk recorded for this period";
     row.append(cell);
     list.append(row);
     return;
   }
 
-  todaysEntries.slice().reverse().forEach((entry) => {
+  filteredEntries.slice().reverse().forEach((entry) => {
     const row = document.createElement("tr");
     const cowCell = document.createElement("td");
     cowCell.textContent = entry.cow;
@@ -181,6 +203,72 @@ form.addEventListener("submit", (event) => {
   render();
   litresInput.focus();
 });
+
+function escapeExcelXml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function downloadExcel(entries) {
+  if (entries.length === 0) return;
+
+  const rows = [
+    ["Date", "Inka / Cow", "Litres", "Time", "Recorded at"],
+    ...entries.map((entry) => [
+      entry.day,
+      entry.cow,
+      Number(entry.litres).toFixed(1),
+      entry.time,
+      entry.createdAt
+    ])
+  ];
+
+  const worksheetRows = rows.map((row, rowIndex) => {
+    const cells = row.map((value, columnIndex) => {
+      const style = rowIndex === 0 ? ' ss:StyleID="Header"' :
+        columnIndex === 2 ? ' ss:StyleID="Litres"' : "";
+      const dataType = columnIndex === 2 && rowIndex > 0 ? "Number" : "String";
+      return `<Cell${style}><Data ss:Type="${dataType}">${escapeExcelXml(value)}</Data></Cell>`;
+    }).join("");
+    return `<Row>${cells}</Row>`;
+  }).join("");
+
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Bottom"/></Style>
+  <Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#FFF2E1" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="Litres"><NumberFormat ss:Format="0.0"/></Style>
+ </Styles>
+ <Worksheet ss:Name="Milk Records">
+  <Table>
+   ${worksheetRows}
+  </Table>
+  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane></WorksheetOptions>
+ </Worksheet>
+</Workbook>`;
+
+  const blob = new Blob(["\ufeff", xml], { type: "application/vnd.ms-excel;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `milk-records-${localDateKey(new Date())}.xls`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  appMessage.textContent = `Downloaded ${entries.length} milk ${entries.length === 1 ? "record" : "records"} as Excel.`;
+}
+
+recordFilter.addEventListener("change", render);
+downloadButton.addEventListener("click", () => downloadExcel(getFilteredEntries()));
 
 function updateConnectionStatus() {
   const online = navigator.onLine;

@@ -87,7 +87,22 @@
             <p class="eyebrow">Production log</p>
             <h2 id="recordsTitle">Today’s milk</h2>
           </div>
-          <span id="entryCount" class="entry-count">0 entries</span>
+          <div class="records-actions">
+            <span id="entryCount" class="entry-count">0 entries</span>
+          </div>
+        </div>
+        <div class="records-toolbar">
+          <label for="recordFilter">
+            <span>Show</span>
+            <select id="recordFilter">
+              <option value="today">Today</option>
+              <option value="week">This week</option>
+              <option value="all">All records</option>
+            </select>
+          </label>
+          <button id="downloadButton" class="download-button" type="button">
+            <span aria-hidden="true">↓</span> Download Excel
+          </button>
         </div>
         <div class="table-wrap">
           <table>
